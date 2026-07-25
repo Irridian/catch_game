@@ -21,6 +21,13 @@ void main() async {
       statusBarIconBrightness: Brightness.light,
     ),
   );
+
+  // Full-screen for the whole session. `manual` with only the top overlay would
+  // be the precise way to drop just the navigation bar, but Android 15+ forces
+  // edge-to-edge and silently ignores it — `immersiveSticky` is the only mode
+  // that still hides the bars, and it takes the status bar with it. A swipe
+  // from an edge reveals them briefly, then they hide again.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   
   runApp(const CatchAllApp());
 }

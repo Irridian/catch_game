@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:game_catch/core/theme.dart';
@@ -11,7 +13,7 @@ import 'package:game_catch/features/profile/presentation/profile_screen.dart';
 import 'package:game_catch/features/fusion/presentation/fusion_screen.dart';
 import 'package:game_catch/features/home/widgets/onboarding_guide_dialog.dart';
 import 'package:game_catch/core/localization.dart';
-import 'package:game_catch/core/widgets/top_bar_header.dart';
+import 'package:game_catch/core/widgets/game_header.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -66,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final int selectedIndex = HomeScreen.selectedIndexNotifier.value;
-    final isRu = AppLanguage.currentLanguage.value == 'ru';
+    final double bottomInset = MediaQuery.of(context).padding.bottom;
 
     final screens = [
       CameraScreen(isActive: selectedIndex == 0),
@@ -79,7 +81,10 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return Scaffold(
-      appBar: TopBarHeader(
+      // The bar is glass, so the content has to run underneath it — otherwise
+      // there is nothing behind the blur and it reads as a flat slab.
+      extendBody: true,
+      appBar: GameHeader(
         onSettingsTap: () {
           Navigator.push(
             context,
@@ -91,142 +96,134 @@ class _HomeScreenState extends State<HomeScreen> {
         index: selectedIndex.clamp(0, screens.length - 1),
         children: screens,
       ),
+      // Ported from Booklytics' `#mobile-nav`: 64px plus the gesture inset,
+      // translucent over a 20px blur, and a hairline tinted with the accent at
+      // 12% rather than a grey border. The centre button overhangs the bar by
+      // 22px, so the box that holds it is that much taller.
       bottomNavigationBar: SizedBox(
-        height: 85,
+        height: 86 + bottomInset,
         child: Stack(
           clipBehavior: Clip.none,
-          alignment: Alignment.bottomCenter,
           children: [
-            // Dark Navigation Bar Container
-            Container(
-              height: 72,
-              decoration: BoxDecoration(
-                color: const Color(0xFF071212),
-                border: Border(
-                  top: BorderSide(
-                    color: Colors.white.withOpacity(0.08),
-                    width: 1,
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 64 + bottomInset,
+              child: ClipRect(
+                child: BackdropFilter(
+                  // Blur cost scales with sigma, and this one re-reads the
+                  // scrolling content behind it every frame. 8 keeps the glass
+                  // legible at a fraction of 20's raster time.
+                  filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.background.withValues(alpha: 0.92),
+                      border: Border(
+                        top: BorderSide(
+                          color: AppColors.accent.withValues(alpha: 0.12),
+                        ),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Row(
+                        children: [
+                          _buildNavItem(
+                            index: 0,
+                            selectedIndex: selectedIndex,
+                            icon: Icons.camera_alt_outlined,
+                            activeIcon: Icons.camera_alt_rounded,
+                            label: AppLanguage.translate('nav_scan'),
+                          ),
+                          _buildNavItem(
+                            index: 1,
+                            selectedIndex: selectedIndex,
+                            icon: Icons.pets_outlined,
+                            activeIcon: Icons.pets_rounded,
+                            label: AppLanguage.translate('nav_pets'),
+                          ),
+                          const Expanded(child: SizedBox()),
+                          _buildNavItem(
+                            index: 3,
+                            selectedIndex: selectedIndex,
+                            icon: Icons.map_outlined,
+                            activeIcon: Icons.map_rounded,
+                            label: AppLanguage.translate('nav_map'),
+                          ),
+                          _buildNavItem(
+                            index: 4,
+                            selectedIndex: selectedIndex,
+                            icon: Icons.directions_run_outlined,
+                            activeIcon: Icons.directions_run_rounded,
+                            label: AppLanguage.translate('nav_walk'),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // 0. Scanner (Leftmost)
-                    _buildNavItem(
-                      index: 0,
-                      selectedIndex: selectedIndex,
-                      icon: Icons.camera_alt_outlined,
-                      activeIcon: Icons.camera_alt_rounded,
-                      label: isRu ? 'Сканер' : 'Scan',
-                      activeColor: Colors.pinkAccent,
-                    ),
-
-                    // 1. Property (Collection)
-                    _buildNavItem(
-                      index: 1,
-                      selectedIndex: selectedIndex,
-                      icon: Icons.business_center_outlined,
-                      activeIcon: Icons.business_center_rounded,
-                      label: isRu ? 'Имущество' : 'Collection',
-                      activeColor: Colors.amber,
-                    ),
-
-                    // Placeholder spacing for centered floating Hub button
-                    const Expanded(child: SizedBox()),
-
-                    // 3. Map
-                    _buildNavItem(
-                      index: 3,
-                      selectedIndex: selectedIndex,
-                      icon: Icons.map_outlined,
-                      activeIcon: Icons.map_rounded,
-                      label: isRu ? 'Карта' : 'Map',
-                      activeColor: Colors.cyanAccent,
-                    ),
-
-                    // 4. Walk Mode
-                    _buildNavItem(
-                      index: 4,
-                      selectedIndex: selectedIndex,
-                      icon: Icons.directions_run_outlined,
-                      activeIcon: Icons.directions_run_rounded,
-                      label: isRu ? 'Прогулка' : 'Walk',
-                      activeColor: Colors.greenAccent,
-                    ),
-                  ],
                 ),
               ),
             ),
 
-            // Floating Hero HUB Button (+30% larger, size 60x60, no overflow)
+            // The raised centre: a rounded slab with a gradient face, not a
+            // flat filled circle.
             Positioned(
-              top: -12,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _onItemTapped(2),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: selectedIndex == 2
-                            ? const LinearGradient(
-                                colors: [Color(0xFF00F2FE), Color(0xFF4FACFE)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              )
-                            : LinearGradient(
-                                colors: [
-                                  const Color(0xFF1E3C72),
-                                  const Color(0xFF2A5298),
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                        border: Border.all(
-                          color: selectedIndex == 2
-                              ? Colors.white
-                              : Colors.cyanAccent.withOpacity(0.5),
-                          width: 2.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: selectedIndex == 2
-                                ? const Color(0xFF00F2FE).withOpacity(0.5)
-                                : Colors.cyanAccent.withOpacity(0.2),
-                            blurRadius: 12,
-                            spreadRadius: 2,
+              bottom: 16 + bottomInset,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _onItemTapped(2),
+                  // No BackdropFilter of its own: the bar underneath already
+                  // blurs, and a second live blur costs a full extra offscreen
+                  // pass on every scrolled frame.
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Container(
+                        width: 76,
+                        height: 70,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              AppColors.accent.withValues(alpha: 0.60),
+                              AppColors.accent.withValues(alpha: 0.32),
+                            ],
                           ),
-                        ],
-                      ),
-                      child: Center(
-                        child: Icon(
-                          Icons.home_rounded,
-                          color: selectedIndex == 2 ? Colors.black : Colors.cyanAccent,
-                          size: 32,
+                          border: Border.all(
+                            color: AppColors.accent.withValues(alpha: 0.38),
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x52000000),
+                              blurRadius: 22,
+                              offset: Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.home_rounded,
+                                color: AppColors.textPrimary, size: 26),
+                            const SizedBox(height: 3),
+                            Text(
+                              AppLanguage.translate('nav_home').toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.5,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      isRu ? 'Хаб' : 'Hub',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        color: selectedIndex == 2
-                            ? const Color(0xFF00F2FE)
-                            : Colors.cyanAccent.withOpacity(0.8),
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -242,9 +239,13 @@ class _HomeScreenState extends State<HomeScreen> {
     required IconData icon,
     required IconData activeIcon,
     required String label,
-    required Color activeColor,
   }) {
     final bool isSelected = selectedIndex == index;
+    // Inactive items sit at 40% of the text colour, not at a solid muted grey:
+    // that is what lets the active one read as lit rather than merely tinted.
+    final Color color = isSelected
+        ? AppColors.accent
+        : AppColors.textPrimary.withValues(alpha: 0.4);
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -252,18 +253,17 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              isSelected ? activeIcon : icon,
-              color: isSelected ? activeColor : const Color(0xFF6B8784),
-              size: 22,
-            ),
+            Icon(isSelected ? activeIcon : icon, color: color, size: 22),
             const SizedBox(height: 3),
             Text(
-              label,
+              label.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 10,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? activeColor : const Color(0xFF6B8784),
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+                color: color,
               ),
             ),
           ],

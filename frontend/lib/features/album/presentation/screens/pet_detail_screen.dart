@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:game_catch/core/theme.dart';
 import 'package:game_catch/core/localization.dart';
 import 'package:game_catch/core/models/pet.dart';
-import 'package:game_catch/core/widgets/silhouette_glow.dart';
+import 'package:game_catch/core/widgets/pet_stage.dart';
 import 'package:game_catch/core/supabase_config.dart';
 import 'package:game_catch/core/widgets/top_bar_header.dart';
 
@@ -32,6 +32,18 @@ class PetDetailScreen extends StatefulWidget {
 
   @override
   State<PetDetailScreen> createState() => _PetDetailScreenState();
+}
+
+class _Kpi {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  /// Reserved for cells that carry a verdict rather than a plain figure.
+  final Color? tint;
+
+  // ignore: unused_element_parameter
+  const _Kpi(this.icon, this.label, this.value, {this.tint});
 }
 
 class _PetDetailScreenState extends State<PetDetailScreen> {
@@ -79,23 +91,6 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          // Background subtle gradient
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.background,
-                    rarityColor.withOpacity(0.04),
-                    AppColors.background,
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-            ),
-          ),
-          
           // Content
           SafeArea(
             child: CustomScrollView(
@@ -106,17 +101,13 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
                   child: SizedBox(height: 56),
                 ),
                 
-                // Interactive Pet Image
+                // The same lit stage Home uses for the latest catch, lit in
+                // this pet's own rarity colour instead of the app accent.
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                    child: InteractivePetImage(
-                      petId: widget.pet.id,
-                      cutoutUrl: widget.pet.cutoutUrl,
-                      rarityColor: rarityColor,
-                      animalType: widget.pet.animalType,
-                      isBird: widget.pet.isBird,
-                    ),
+                  child: PetStage(
+                    url: widget.pet.cutoutUrl,
+                    tone: rarityColor,
+                    animateCage: true,
                   ),
                 ),
                 
@@ -142,43 +133,11 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
                         ),
                         const SizedBox(height: 12),
                         
-                        // Rarity Badge
-                        Center(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: rarityColor.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: rarityColor.withOpacity(0.7), width: 1.5),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: rarityColor.withOpacity(0.2),
-                                  blurRadius: 8,
-                                  spreadRadius: 1,
-                                ),
-                              ],
-                            ),
-                            child: Text(
-                              AppLanguage.translate(widget.pet.rarity.toLowerCase()).toUpperCase(),
-                              style: TextStyle(
-                                color: rarityColor,
-                                fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                  letterSpacing: 1.5,
-                                  fontFamily: 'monospace',
-                                ),
-                              ),
-                            ),
-                          ),
-                        const SizedBox(height: 12),
-
-                        // Walk Readiness Cooldown Status Badge
-                        _buildWalkCooldownStatus(),
-                        const SizedBox(height: 24),
-
-                        // Experience Progress Bar (New!)
-                        _buildExperienceProgress(),
-                        const SizedBox(height: 24),
+                        // Rarity, walk readiness and the XP bar all live inside
+                        // the KPI card now, the way the reference groups a
+                        // book's badges, figures and progress in one panel.
+                        _buildKpiStrip(),
+                        const SizedBox(height: 20),
 
                         // Battle Statistics (New!)
                         _buildBattleStatistics(),
@@ -187,51 +146,69 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
                         // Characteristics Section (only for Ground Pets: Cats & Dogs)
                         if (!widget.pet.isBird) ...[
                           Text(
-                            AppLanguage.translate('details').toUpperCase(),
+                            AppLanguage.translate('details'),
                             style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'monospace',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary,
-                              letterSpacing: 1.5,
                             ),
                           ),
-                          const Divider(color: AppColors.surfaceLight, height: 16, thickness: 1),
-                          const SizedBox(height: 8),
-
-                          // Stat Points Available Banner
+                          const SizedBox(height: 12),
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: _statTile(
+                                    AppLanguage.translate('charm'),
+                                    _charm,
+                                    Colors.pinkAccent,
+                                    Icons.favorite_rounded,
+                                    onIncrement: _statPoints > 0
+                                        ? () => setState(() {
+                                              _charm++;
+                                              _statPoints--;
+                                            })
+                                        : null,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _statTile(
+                                    AppLanguage.translate('speed'),
+                                    _speed,
+                                    Colors.cyanAccent,
+                                    Icons.bolt_rounded,
+                                    onIncrement: _statPoints > 0
+                                        ? () => setState(() {
+                                              _speed++;
+                                              _statPoints--;
+                                            })
+                                        : null,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _statTile(
+                                    AppLanguage.translate('might'),
+                                    _might,
+                                    Colors.orangeAccent,
+                                    Icons.fitness_center_rounded,
+                                    onIncrement: _statPoints > 0
+                                        ? () => setState(() {
+                                              _might++;
+                                              _statPoints--;
+                                            })
+                                        : null,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                           if (_statPoints > 0) ...[
+                            const SizedBox(height: 12),
                             _buildAvailablePointsBanner(),
-                            const SizedBox(height: 16),
                           ],
-                          
-                          // Characteristics Bars
-                          _buildStatBar(
-                            AppLanguage.translate('charm'),
-                            _charm,
-                            Colors.pinkAccent,
-                            onIncrement: _statPoints > 0 
-                                ? () => setState(() { _charm++; _statPoints--; }) 
-                                : null,
-                          ),
-                          const SizedBox(height: 12),
-                          _buildStatBar(
-                            AppLanguage.translate('speed'),
-                            _speed,
-                            Colors.cyanAccent,
-                            onIncrement: _statPoints > 0 
-                                ? () => setState(() { _speed++; _statPoints--; }) 
-                                : null,
-                          ),
-                          const SizedBox(height: 12),
-                          _buildStatBar(
-                            AppLanguage.translate('might'),
-                            _might,
-                            Colors.orangeAccent,
-                            onIncrement: _statPoints > 0 
-                                ? () => setState(() { _might++; _statPoints--; }) 
-                                : null,
-                          ),
                         ] else ...[
                           _buildAerialSupportBonus(rarityColor),
                         ],
@@ -251,8 +228,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
                                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
                                 : const Icon(Icons.save_rounded, size: 18),
                             label: Text(
-                              AppLanguage.currentLanguage.value == 'ru' ? 'СОХРАНИТЬ УЛУЧШЕНИЯ' : 'SAVE UPGRADES',
-                              style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.bold),
+                              AppLanguage.currentLanguage.value == 'ru' ? 'Сохранить улучшения' : 'Save Upgrades',
                             ),
                           ),
                         ],
@@ -347,6 +323,176 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
     );
   }
 
+  /// Mirrors the reference card exactly: badges across the top, the figures in
+  /// the middle, and the progress bar with its two readings at the foot.
+  Widget _buildKpiStrip() {
+    final battles = widget.pet.battlesWon +
+        widget.pet.battlesLost +
+        widget.pet.defendsWon +
+        widget.pet.defendsLost;
+    final wins = widget.pet.battlesWon + widget.pet.defendsWon;
+    final winRate = battles > 0 ? (wins / battles * 100).round() : 0;
+    final needed = widget.pet.experienceNeeded;
+    final rarityColor = _getRarityColor(widget.pet.rarity);
+
+    return _kpiCard(
+      header: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: rarityColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(AppRadius.full),
+              border: Border.all(color: rarityColor.withValues(alpha: 0.5)),
+            ),
+            child: Text(
+              AppLanguage.translate(widget.pet.rarity.toLowerCase()),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: rarityColor,
+              ),
+            ),
+          ),
+          Flexible(child: _buildWalkCooldownStatus()),
+        ],
+      ),
+      cells: [
+        _Kpi(Icons.military_tech_rounded,
+            AppLanguage.translate('home_stat_level'), '$_level'),
+        _Kpi(Icons.bolt_rounded, 'XP', '$_experience'),
+        _Kpi(Icons.shield_rounded, AppLanguage.translate('battles'), '$battles'),
+        _Kpi(Icons.emoji_events_rounded, AppLanguage.translate('win_rate'),
+            battles > 0 ? '$winRate%' : '—'),
+      ],
+      footer: _kpiFooter(
+        value: needed > 0 ? _experience / needed : 0,
+        left: '$_experience / $needed XP',
+        right: '${needed > 0 ? (_experience / needed * 100).round() : 0}%',
+      ),
+    );
+  }
+
+  /// The Booklytics KPI card: one dark panel, and inside it a strip of bare
+  /// cells — figure on top, small muted caption under it, split by hairlines.
+  /// The cells carry no fill or border of their own; the card is the container.
+  Widget _kpiCard({
+    Widget? header,
+    required List<_Kpi> cells,
+
+    /// Replaces the cell strip when a section needs its own middle.
+    Widget? body,
+    Widget? footer,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.borderGlass),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (header != null) ...[header, const SizedBox(height: 16)],
+          if (body != null)
+            body
+          else
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < cells.length; i++)
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: i == 0
+                          ? null
+                          : const BoxDecoration(
+                              border: Border(
+                                left:
+                                    BorderSide(color: AppColors.borderGlass),
+                              ),
+                            ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            cells[i].value,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              height: 1.1,
+                              color: cells[i].tint ?? AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            cells[i].label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.6,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (footer != null) ...[const SizedBox(height: 16), footer],
+        ],
+      ),
+    );
+  }
+
+  /// The card's foot: a full-width bar with its two readings underneath, the
+  /// way the reference puts pages read against the total.
+  Widget _kpiFooter({
+    required double value,
+    required String left,
+    required String right,
+    Color? tint,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.full),
+          child: LinearProgressIndicator(
+            value: value.clamp(0.0, 1.0),
+            minHeight: 6,
+            backgroundColor: AppColors.background,
+            valueColor:
+                AlwaysStoppedAnimation<Color>(tint ?? AppColors.accent),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(left,
+                style:
+                    const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+            Text(right,
+                style:
+                    const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildWalkCooldownStatus() {
     final currentUser = SupabaseConfig.client.auth.currentUser;
     final bool isOwnPet = widget.pet.userId == null || widget.pet.userId == currentUser?.id;
@@ -430,71 +576,12 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
             Icon(Icons.directions_walk, color: AppColors.accent, size: 18),
             SizedBox(width: 8),
             Text(
-              '✅ ГОТОВ К ПРОГУЛКЕ',
+              'Готов к прогулке',
               style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.bold, fontSize: 13),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildStatBar(String name, int value, Color color, {VoidCallback? onIncrement}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              name,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$value / 100',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                    fontFamily: 'monospace',
-                  ),
-                ),
-                if (onIncrement != null) ...[
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: onIncrement,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                        color: Colors.greenAccent,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.add, size: 10, color: Colors.black),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: LinearProgressIndicator(
-            value: value / 100,
-            minHeight: 6,
-            backgroundColor: AppColors.surfaceLight,
-            valueColor: AlwaysStoppedAnimation<Color>(color),
-          ),
-        ),
-      ],
     );
   }
 
@@ -526,9 +613,8 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
               const Icon(Icons.air, size: 16, color: AppColors.accent),
               const SizedBox(width: 8),
               Text(
-                AppLanguage.translate('tactical_air_support').toUpperCase(),
+                AppLanguage.translate('tactical_air_support'),
                 style: const TextStyle(
-                  fontFamily: 'monospace',
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary,
@@ -556,7 +642,6 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
                     Text(
                       '${AppLanguage.translate('squad_buff').toUpperCase()} +$buffVal%',
                       style: const TextStyle(
-                        fontFamily: 'monospace',
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: boostColor,
@@ -582,256 +667,225 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
     );
   }
 
-  Widget _buildExperienceProgress() {
-    final double fraction = (_experience / widget.pet.experienceNeeded).clamp(0.0, 1.0);
+  /// The full battle record — the win-rate dial plus the offence and defence
+  /// breakdown — laid out in KPI cards instead of the old bordered panel.
+  Widget _buildBattleStatistics() {
+    final isRu = AppLanguage.currentLanguage.value == 'ru';
+    final total = widget.pet.battlesWon +
+        widget.pet.battlesLost +
+        widget.pet.defendsWon +
+        widget.pet.defendsLost;
+    final wins = widget.pet.battlesWon + widget.pet.defendsWon;
+    final rate = total > 0 ? wins / total : 0.0;
+    final verdict = total == 0
+        ? AppColors.textFaint
+        : rate >= 0.5
+            ? AppColors.success
+            : AppColors.error;
+
+    return _kpiCard(
+      header: Row(
+        children: [
+          const Icon(Icons.shield_outlined, color: AppColors.accent, size: 18),
+          const SizedBox(width: 8),
+          Text(
+            isRu ? 'Статистика боёв' : 'Battle Statistics',
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+      cells: const [],
+      body: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _battleSide(
+                icon: Icons.flash_on_rounded,
+                title: isRu ? 'Атака' : 'Offense',
+                won: widget.pet.battlesWon,
+                lost: widget.pet.battlesLost,
+                wonLabel: isRu ? 'побед' : 'won',
+                lostLabel: isRu ? 'пораж.' : 'lost',
+              ),
+            ),
+            const VerticalDivider(
+              width: 25,
+              thickness: 1,
+              color: AppColors.borderGlass,
+            ),
+            Expanded(
+              child: _battleSide(
+                icon: Icons.security_rounded,
+                title: isRu ? 'Оборона' : 'Defense',
+                won: widget.pet.defendsWon,
+                lost: widget.pet.defendsLost,
+                wonLabel: isRu ? 'отраж.' : 'saved',
+                lostLabel: isRu ? 'пробито' : 'failed',
+              ),
+            ),
+          ],
+        ),
+      ),
+      footer: _kpiFooter(
+        value: rate,
+        left: '$wins ${isRu ? 'из' : 'of'} $total ${isRu ? 'побед' : 'wins'}',
+        right: total == 0 ? '—' : '${(rate * 100).round()}%',
+        tint: verdict,
+      ),
+    );
+  }
+
+  /// A characteristic as a tile: icon, the figure, its name, and a track for
+  /// how far it is along the 100 ceiling. The increment sits on the tile so it
+  /// only appears where there is a point to spend.
+  Widget _statTile(String name, int value, Color color, IconData icon,
+      {VoidCallback? onIncrement}) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.borderGlass),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Icon(icon, size: 18, color: color),
+              if (onIncrement != null)
+                Positioned(
+                  right: -14,
+                  top: -6,
+                  child: GestureDetector(
+                    onTap: onIncrement,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: AppColors.accent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.add,
+                          size: 10, color: AppColors.background),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '$value',
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              height: 1,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.full),
+            child: LinearProgressIndicator(
+              value: value / 100,
+              minHeight: 4,
+              backgroundColor: AppColors.background,
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One half of the battle card: heading, the pair of figures, and a bar whose
+  /// green share is the wins — the losses are the track behind it.
+  Widget _battleSide({
+    required IconData icon,
+    required String title,
+    required int won,
+    required int lost,
+    required String wonLabel,
+    required String lostLabel,
+  }) {
+    final total = won + lost;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
-            const Icon(Icons.stars_rounded, color: Colors.amber, size: 20),
-            const SizedBox(width: 8),
-            Text(
-              '${AppLanguage.currentLanguage.value == 'ru' ? 'УРОВЕНЬ' : 'LEVEL'} $_level',
-              style: const TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: Colors.amber,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              '$_experience / ${widget.pet.experienceNeeded} XP',
-              style: const TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: _showLevelSystemPopup,
-              child: const Icon(
-                Icons.info_outline_rounded,
-                color: AppColors.textSecondary,
-                size: 18,
+            Icon(icon, size: 14, color: AppColors.textMuted),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.4,
+                  color: AppColors.textMuted,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text('$won',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                  color: AppColors.success,
+                )),
+            const Text('  ·  ',
+                style: TextStyle(fontSize: 13, color: AppColors.textFaint)),
+            Text('$lost',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                  color: AppColors.error,
+                )),
+          ],
+        ),
+        const SizedBox(height: 3),
+        Text(
+          '$wonLabel · $lostLabel',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 10, color: AppColors.textFaint),
+        ),
+        const SizedBox(height: 8),
         ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(AppRadius.full),
           child: LinearProgressIndicator(
-            value: fraction,
-            minHeight: 8,
-            backgroundColor: AppColors.surface,
-            valueColor: const AlwaysStoppedAnimation<Color>(Colors.amber),
+            value: total > 0 ? won / total : 0,
+            minHeight: 4,
+            backgroundColor: AppColors.error.withValues(alpha: 0.35),
+            valueColor: const AlwaysStoppedAnimation(AppColors.success),
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildBattleStatistics() {
-    final totalBattles = widget.pet.battlesWon + widget.pet.battlesLost;
-    final totalDefends = widget.pet.defendsWon + widget.pet.defendsLost;
-    final totalAll = totalBattles + totalDefends;
-    final winsAll = widget.pet.battlesWon + widget.pet.defendsWon;
-    final double winRate = totalAll > 0 ? (winsAll / totalAll) * 100 : 0.0;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppColors.textSecondary.withOpacity(0.05),
-          width: 1.5,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Row
-          Row(
-            children: [
-              const Icon(Icons.shield_outlined, color: AppColors.accent, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                AppLanguage.currentLanguage.value == 'ru'
-                    ? 'БАТАЛЬНАЯ СТАТИСТИКА'
-                    : 'BATTLE STATISTICS',
-                style: const TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.accent,
-                  letterSpacing: 1.0,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Main Stats Row
-          Row(
-            children: [
-              // Win Rate Radial Gauge
-              Container(
-                width: 76,
-                height: 76,
-                margin: const EdgeInsets.only(right: 20),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 72,
-                      height: 72,
-                      child: CircularProgressIndicator(
-                        value: totalAll > 0 ? (winsAll / totalAll) : 0.0,
-                        backgroundColor: AppColors.background,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          totalAll == 0 
-                              ? Colors.grey 
-                              : winRate >= 50.0 ? Colors.greenAccent : Colors.redAccent
-                        ),
-                        strokeWidth: 6,
-                      ),
-                    ),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          totalAll == 0 ? '-' : '${winRate.toStringAsFixed(0)}%',
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                        Text(
-                          AppLanguage.currentLanguage.value == 'ru' ? 'ПОБЕДЫ' : 'WIN RATE',
-                          style: TextStyle(
-                            fontSize: 6.5,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textSecondary.withOpacity(0.8),
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              // Offense and Defense Stats columns
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    // Offense Column (Attack)
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.flash_on, color: Colors.orangeAccent, size: 14),
-                              const SizedBox(width: 4),
-                              Text(
-                                AppLanguage.currentLanguage.value == 'ru' ? 'Атака' : 'Offense',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${AppLanguage.currentLanguage.value == 'ru' ? 'Побед' : 'Won'}: ${widget.pet.battlesWon}',
-                            style: const TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 11,
-                              color: Colors.greenAccent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '${AppLanguage.currentLanguage.value == 'ru' ? 'Пораж' : 'Lost'}: ${widget.pet.battlesLost}',
-                            style: const TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 11,
-                              color: Colors.redAccent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    Container(
-                      width: 1,
-                      height: 48,
-                      color: AppColors.textSecondary.withOpacity(0.1),
-                    ),
-                    const SizedBox(width: 12),
-
-                    // Defense Column
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.security, color: Colors.cyanAccent, size: 14),
-                              const SizedBox(width: 4),
-                              Text(
-                                AppLanguage.currentLanguage.value == 'ru' ? 'Оборона' : 'Defense',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${AppLanguage.currentLanguage.value == 'ru' ? 'Отражено' : 'Saved'}: ${widget.pet.defendsWon}',
-                            style: const TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 11,
-                              color: Colors.greenAccent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '${AppLanguage.currentLanguage.value == 'ru' ? 'Пробито' : 'Failed'}: ${widget.pet.defendsLost}',
-                            style: const TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 11,
-                              color: Colors.redAccent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 
@@ -853,7 +907,6 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
                   ? 'ДОСТУПНЫ ОЧКИ ХАРАКТЕРИСТИК: $_statPoints'
                   : 'AVAILABLE STAT POINTS: $_statPoints',
               style: const TextStyle(
-                fontFamily: 'monospace',
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 color: Colors.greenAccent,
@@ -862,48 +915,6 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  void _showLevelSystemPopup() {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: AppColors.background,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-            side: const BorderSide(color: AppColors.accent, width: 0.5),
-          ),
-          title: Text(
-            AppLanguage.currentLanguage.value == 'ru' ? 'СИСТЕМА ПРОКАЧКИ' : 'LEVELING SYSTEM',
-            style: const TextStyle(
-              fontFamily: 'monospace',
-              color: AppColors.accent,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Text(
-            AppLanguage.currentLanguage.value == 'ru'
-                ? '• Максимальный уровень: 30.\n'
-                  '• Каждый новый уровень требует больше опыта (+150 XP за уровень).\n'
-                  '• Повышение уровня дает 3 Очка Характеристик.\n'
-                  '• Очки характеристик распределяются вручную кнопкой "+" у шкал статов.'
-                : '• Maximum level cap: 30.\n'
-                  '• Experience needed increases by 150 XP per level.\n'
-                  '• Every level up awards 3 Stat Points.\n'
-                  '• Use the "+" buttons to manually assign points and boost stats.',
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.6),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('OK', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        );
-      },
     );
   }
 
@@ -950,167 +961,3 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
   }
 }
 
-class InteractivePetImage extends StatefulWidget {
-  final String petId;
-  final String cutoutUrl;
-  final Color rarityColor;
-  final String animalType;
-  final bool isBird;
-
-  const InteractivePetImage({
-    super.key,
-    required this.petId,
-    required this.cutoutUrl,
-    required this.rarityColor,
-    required this.animalType,
-    required this.isBird,
-  });
-
-  @override
-  State<InteractivePetImage> createState() => _InteractivePetImageState();
-}
-
-class _InteractivePetImageState extends State<InteractivePetImage> {
-  double _rotationX = 0;
-  double _rotationY = 0;
-  bool _isPanning = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onPanStart: (_) {
-        setState(() {
-          _isPanning = true;
-        });
-      },
-      onPanUpdate: (details) {
-        setState(() {
-          // Calculate rotation change based on pan speed and direction
-          _rotationY += details.delta.dx * 0.004;
-          _rotationX -= details.delta.dy * 0.004;
-          
-          // Clamp values to prevent extreme tilt
-          _rotationX = _rotationX.clamp(-0.4, 0.4);
-          _rotationY = _rotationY.clamp(-0.4, 0.4);
-        });
-      },
-      onPanEnd: (_) {
-        setState(() {
-          _isPanning = false;
-          _rotationX = 0;
-          _rotationY = 0;
-        });
-      },
-      onDoubleTap: () {
-        setState(() {
-          _rotationX = 0;
-          _rotationY = 0;
-        });
-      },
-      child: AnimatedContainer(
-        duration: _isPanning ? Duration.zero : const Duration(milliseconds: 600),
-        curve: Curves.elasticOut,
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, 0.001) // perspective
-          ..rotateX(_rotationX)
-          ..rotateY(_rotationY),
-        transformAlignment: Alignment.center,
-        child: Container(
-          width: double.infinity,
-          height: 320,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: widget.rarityColor.withOpacity(0.4),
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: widget.rarityColor.withOpacity(0.2),
-                blurRadius: 30,
-                spreadRadius: 2,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: Stack(
-              children: [
-                // Inner radial lighting matching rarity color
-                Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: RadialGradient(
-                        colors: [
-                          widget.rarityColor.withOpacity(0.15),
-                          Colors.transparent,
-                        ],
-                        radius: 0.8,
-                      ),
-                    ),
-                  ),
-                ),
-                
-                // Main Cutout Image with Silhouette Glow Outline
-                Center(
-                  child: Hero(
-                    tag: 'pet_image_${widget.petId}',
-                    child: Padding(
-                      padding: const EdgeInsets.all(28.0),
-                      child: SilhouetteGlow(
-                        imageUrl: widget.cutoutUrl,
-                        glowColor: widget.rarityColor,
-                      ),
-                    ),
-                  ),
-                ),
-                
-                // Animal Type Badge
-                Positioned(
-                  top: 16,
-                  left: 16,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.background.withOpacity(0.6),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.textSecondary.withOpacity(0.2),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          widget.isBird ? Icons.air : Icons.pets,
-                          size: 12,
-                          color: AppColors.accent,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          AppLanguage.translate(
-                            widget.animalType.toLowerCase() == 'cat' 
-                                ? 'cats' 
-                                : (widget.animalType.toLowerCase() == 'dog' ? 'dogs' : 'birds')
-                          ).toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'monospace',
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

@@ -219,7 +219,7 @@ class _TopBarHeaderState extends State<TopBarHeader> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'LVL $_level',
+                              'Level $_level',
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
@@ -533,7 +533,7 @@ class _TopBarHeaderState extends State<TopBarHeader> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'LVL $_level',
+                      'Level $_level',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,

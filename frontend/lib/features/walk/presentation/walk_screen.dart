@@ -887,7 +887,7 @@ class _WalkScreenState extends State<WalkScreen> {
                                     border: Border.all(color: rarityColor, width: 1.2),
                                   ),
                                   child: Text(
-                                    '🐾 $companionName (LVL $companionLevel)',
+                                    '🐾 $companionName (Level $companionLevel)',
                                     style: TextStyle(color: rarityColor, fontWeight: FontWeight.bold, fontSize: 13),
                                   ),
                                 ),
@@ -1490,7 +1490,7 @@ class _WalkScreenState extends State<WalkScreen> {
                                           else if (isResting)
                                             const Text('⏳ Отдыхает', style: TextStyle(fontSize: 9, color: Colors.orangeAccent))
                                           else
-                                            Text('LVL ${comp['level'] ?? 1}', style: const TextStyle(fontSize: 9, color: AppColors.textSecondary)),
+                                            Text('Level ${comp['level'] ?? 1}', style: const TextStyle(fontSize: 9, color: AppColors.textSecondary)),
                                         ],
                                       ),
                                     ],

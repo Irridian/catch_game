@@ -707,7 +707,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
-                                      'LVL ${pet['level']}',
+                                      'Level ${pet['level']}',
                                       style: const TextStyle(fontFamily: 'monospace', fontSize: 12, fontWeight: FontWeight.bold, color: Colors.amber),
                                     ),
                                   ),

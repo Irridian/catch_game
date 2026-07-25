@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:game_catch/core/theme.dart';
+import 'package:game_catch/core/widgets/app_dialog.dart';
 import 'package:game_catch/core/localization.dart';
 import 'package:game_catch/features/home/home_screen.dart';
 import 'package:game_catch/features/fusion/presentation/fusion_screen.dart';
@@ -35,7 +36,7 @@ class _OnboardingGuideDialogState extends State<OnboardingGuideDialog> {
       'descKey': 'onboarding_desc_1',
       'hintKey': 'onboarding_hint_1',
       'icon': Icons.map_rounded,
-      'color': Colors.cyanAccent,
+      'motif': HeroMotif.hexMap,
     },
     {
       'tabIndex': 0, // Scanner
@@ -43,7 +44,7 @@ class _OnboardingGuideDialogState extends State<OnboardingGuideDialog> {
       'descKey': 'onboarding_desc_2',
       'hintKey': 'onboarding_hint_2',
       'icon': Icons.camera_alt_rounded,
-      'color': Colors.pinkAccent,
+      'motif': HeroMotif.scanner,
     },
     {
       'tabIndex': 1, // Collection
@@ -51,7 +52,7 @@ class _OnboardingGuideDialogState extends State<OnboardingGuideDialog> {
       'descKey': 'onboarding_desc_3',
       'hintKey': 'onboarding_hint_3',
       'icon': Icons.business_center_rounded,
-      'color': Colors.amber,
+      'motif': HeroMotif.cards,
     },
     {
       'tabIndex': 6, // Fusion Altar Screen in background
@@ -59,7 +60,7 @@ class _OnboardingGuideDialogState extends State<OnboardingGuideDialog> {
       'descKey': 'onboarding_desc_4',
       'hintKey': 'onboarding_hint_4',
       'icon': Icons.auto_awesome_rounded,
-      'color': Colors.purpleAccent,
+      'motif': HeroMotif.fusion,
     },
     {
       'tabIndex': 4, // Walk
@@ -67,7 +68,7 @@ class _OnboardingGuideDialogState extends State<OnboardingGuideDialog> {
       'descKey': 'onboarding_desc_5',
       'hintKey': 'onboarding_hint_5',
       'icon': Icons.directions_run_rounded,
-      'color': Colors.greenAccent,
+      'motif': HeroMotif.trail,
     },
   ];
 
@@ -123,244 +124,99 @@ class _OnboardingGuideDialogState extends State<OnboardingGuideDialog> {
   @override
   Widget build(BuildContext context) {
     final stepData = _steps[_currentStep];
-    final Color stepColor = stepData['color'] as Color;
     final String title = AppLanguage.translate(stepData['titleKey'] as String);
     final String desc = AppLanguage.translate(stepData['descKey'] as String);
     final String hint = AppLanguage.translate(stepData['hintKey'] as String);
     final bool isLast = _currentStep == _steps.length - 1;
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Top Story Progress Bars
-          Row(
-            children: List.generate(_steps.length, (index) {
-              final bool isPassed = index <= _currentStep;
-              return Expanded(
-                child: Container(
-                  height: 4,
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  decoration: BoxDecoration(
-                    color: isPassed ? stepColor : Colors.white24,
-                    borderRadius: BorderRadius.circular(2),
-                    boxShadow: isPassed
-                        ? [
-                            BoxShadow(
-                              color: stepColor.withOpacity(0.5),
-                              blurRadius: 4,
-                            )
-                          ]
-                        : null,
-                  ),
-                ),
-              );
-            }),
+    return AppDialog(
+      icon: stepData['icon'] as IconData,
+      motif: stepData['motif'] as HeroMotif?,
+      heroStylePicker: true,
+      title: title,
+      subtitle:
+          '${AppLanguage.translate("onboarding_step")} ${_currentStep + 1} ${AppLanguage.translate("onboarding_of")} ${_steps.length}',
+      onClose: _finishTutorial,
+      stepCount: _steps.length,
+      currentStep: _currentStep,
+      actions: [
+        if (_currentStep > 0) ...[
+          OutlinedButton(
+            onPressed: _prevStep,
+            child: Text(AppLanguage.translate('back')),
           ),
-          const SizedBox(height: 14),
-
-          // Main Story Card Container
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0C1A1A),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: stepColor.withOpacity(0.6),
-                width: 2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: stepColor.withOpacity(0.25),
-                  blurRadius: 20,
-                  spreadRadius: 2,
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Header Row (Icon + Step Counter + Close Button)
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: stepColor.withOpacity(0.15),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: stepColor, width: 1.5),
-                      ),
-                      child: Icon(
-                        stepData['icon'] as IconData,
-                        color: stepColor,
-                        size: 26,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${AppLanguage.translate("onboarding_step")} ${_currentStep + 1} ${AppLanguage.translate("onboarding_of")} ${_steps.length}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: stepColor,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'monospace',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: _finishTutorial,
-                      icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 22),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-                const Divider(color: Colors.white12),
-                const SizedBox(height: 12),
-
-                // Description Text
-                Text(
-                  desc,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    color: Color(0xFFD0E0DF),
-                    height: 1.45,
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Interactive Hint Container
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: stepColor.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: stepColor.withOpacity(0.3)),
-                  ),
-                  child: Text(
-                    hint,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: stepColor,
+          const SizedBox(width: AppSpacing.x2 + 2),
+        ],
+        Expanded(
+          flex: 2,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 260),
+            child: ElevatedButton(
+              onPressed: _nextStep,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      isLast
+                          ? AppLanguage.translate('finish_tutorial')
+                          : AppLanguage.translate('next'),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
-
-                // Checkbox on final slide
-                if (isLast) ...[
-                  const SizedBox(height: 12),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _dontShowAgain = !_dontShowAgain;
-                      });
-                    },
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Checkbox(
-                            value: _dontShowAgain,
-                            activeColor: Colors.greenAccent,
-                            checkColor: Colors.black,
-                            onChanged: (val) {
-                              setState(() {
-                                _dontShowAgain = val ?? true;
-                              });
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          AppLanguage.translate('dont_show_again'),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.white70,
-                          ),
-                        ),
-                      ],
-                    ),
+                  const SizedBox(width: AppSpacing.x1 + 2),
+                  Icon(
+                    isLast
+                        ? Icons.sports_esports_rounded
+                        : Icons.arrow_right_alt_rounded,
+                    size: isLast ? 17 : 19,
                   ),
                 ],
-
-                const SizedBox(height: 20),
-
-                // Action Buttons (Back / Next / Finish)
-                Row(
+              ),
+            ),
+          ),
+        ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(desc, textAlign: TextAlign.center, style: AppText.body),
+          const SizedBox(height: AppSpacing.x3),
+          AppDialogHint(hint),
+          if (isLast) ...[
+            const SizedBox(height: AppSpacing.x3),
+            InkWell(
+              onTap: () => setState(() => _dontShowAgain = !_dontShowAgain),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.x1),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (_currentStep > 0) ...[
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white70,
-                            side: const BorderSide(color: Colors.white24),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          onPressed: _prevStep,
-                          child: Text(
-                            AppLanguage.translate('back'),
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                          ),
-                        ),
+                    SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: Checkbox(
+                        value: _dontShowAgain,
+                        onChanged: (val) =>
+                            setState(() => _dontShowAgain = val ?? true),
                       ),
-                      const SizedBox(width: 10),
-                    ],
-                    Expanded(
-                      flex: 2,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: stepColor,
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          elevation: 4,
-                        ),
-                        onPressed: _nextStep,
-                        child: Text(
-                          isLast
-                              ? AppLanguage.translate('finish_tutorial')
-                              : AppLanguage.translate('next'),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
+                    ),
+                    const SizedBox(width: AppSpacing.x2),
+                    Text(
+                      AppLanguage.translate('dont_show_again'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
                       ),
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

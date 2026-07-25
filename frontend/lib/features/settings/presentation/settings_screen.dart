@@ -76,37 +76,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(
-          AppLanguage.translate('settings'),
-          style: const TextStyle(
-            fontFamily: 'monospace',
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.5,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: Text(AppLanguage.translate('settings'))),
       body: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.x4,
+            vertical: AppSpacing.x3,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Выбор языка
-              Text(
-                AppLanguage.translate('choose_language'),
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.5,
-                  fontFamily: 'monospace',
-                ),
-              ),
-              const SizedBox(height: 12),
+              _sectionLabel(AppLanguage.translate('choose_language')),
+              const SizedBox(height: AppSpacing.x3),
               Card(
                 child: Column(
                   children: _languages.entries.map((entry) {
@@ -131,26 +113,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               : null,
                         ),
                         if (entry.key != _languages.keys.last)
-                          const Divider(height: 1, indent: 16, endIndent: 16),
+                          const Divider(indent: AppSpacing.x4, endIndent: AppSpacing.x4),
                       ],
                     );
                   }).toList(),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.x5),
 
               // Другие настройки игры
-              Text(
-                AppLanguage.translate('game_preferences'),
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.5,
-                  fontFamily: 'monospace',
-                ),
-              ),
-              const SizedBox(height: 12),
+              _sectionLabel(AppLanguage.translate('game_preferences')),
+              const SizedBox(height: AppSpacing.x3),
               Card(
                 child: Column(
                   children: [
@@ -159,31 +132,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onChanged: (val) => setState(() => _vibrationFeedback = val),
                       title: Text(AppLanguage.translate('vibration_feedback')),
                       subtitle: Text(AppLanguage.translate('vibration_subtitle')),
-                      activeColor: AppColors.accent,
                     ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    const Divider(indent: AppSpacing.x4, endIndent: AppSpacing.x4),
                     SwitchListTile(
                       value: _saveLocalPhotos,
                       onChanged: (val) => setState(() => _saveLocalPhotos = val),
                       title: Text(AppLanguage.translate('save_photos_locally')),
                       subtitle: Text(AppLanguage.translate('save_photos_subtitle')),
-                      activeColor: AppColors.accent,
                     ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    const Divider(indent: AppSpacing.x4, endIndent: AppSpacing.x4),
                     SwitchListTile(
                       value: _showRawMlLogs,
                       onChanged: (val) => setState(() => _showRawMlLogs = val),
                       title: Text(AppLanguage.translate('debug_ml_overlay')),
                       subtitle: Text(AppLanguage.translate('debug_ml_subtitle')),
-                      activeColor: AppColors.accent,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.x4),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String text) {
+    return Text(
+      text.toUpperCase(),
+      style: const TextStyle(
+        color: AppColors.textMuted,
+        fontSize: 11,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 0.8,
       ),
     );
   }
