@@ -1,0 +1,28 @@
+# Node / Web
+node_modules/
+dist/
+.env
+.env.local
+.env.production
+
+# Python / Backend
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.npy
+
+
+# Flutter / Dart / Mobile
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+.idea/
+*.iml
+
+# IDE & OS
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+fastapi==0.110.0
+uvicorn[standard]==0.28.0
+pydantic==2.6.4
+pydantic-settings==2.2.1
+supabase==2.4.0
+gotrue==2.8.0
+httpx==0.24.1
+python-multipart==0.0.9
+pmtiles>=3.7.0
+
