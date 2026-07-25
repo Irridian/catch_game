@@ -19,7 +19,6 @@ GameCatch/
 ├── design_editor/          # Вспомогательный веб-инструмент генерации UI & Style Consistency (Vite + React + TS)
 │   ├── src/                # Компоненты редактора, пресеты стилей, интеграция с KIE API
 │   └── package.json        # Зависимости React/Vite
-├── MD/ / problems/         # Документация и технические решения
 └── README.md               # Главный файл документации
 ```
 
