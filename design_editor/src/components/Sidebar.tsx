@@ -11,6 +11,8 @@ interface SidebarProps {
   setPrompt: (p: string) => void;
   background: 'plain-neutral' | 'plain-white' | 'dark' | 'transparent';
   setBackground: (bg: 'plain-neutral' | 'plain-white' | 'dark' | 'transparent') => void;
+  framing: 'container-boxes' | 'plain-floating';
+  setFraming: (f: 'container-boxes' | 'plain-floating') => void;
   gridSize: string;
   setGridSize: (gs: string) => void;
   isGenerating: boolean;
@@ -72,6 +74,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setPrompt,
   background,
   setBackground,
+  framing,
+  setFraming,
   gridSize,
   setGridSize,
   isGenerating,
@@ -157,6 +161,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <option value="3x3">3x3 Sheet (9 icons)</option>
           <option value="1x1">Single Asset (1 icon)</option>
         </select>
+      </div>
+
+      {/* Framing / Container Mode */}
+      <div className="input-group">
+        <span className="section-title">Icon Framing</span>
+        <select
+          className="styled-select"
+          value={framing}
+          onChange={(e) => setFraming(e.target.value as any)}
+        >
+          <option value="container-boxes">Dark Container Boxes (Recommended)</option>
+          <option value="plain-floating">Freeform Floating Icons</option>
+        </select>
+        <span className="input-hint">
+          Container boxes force the AI to render uniform square tiles around each icon for 100% perfect grid alignment.
+        </span>
       </div>
 
       {/* Background Selector */}

@@ -22,7 +22,13 @@ build/
 .idea/
 *.iml
 
+# Local private docs & notes
+problems/
+MD/
+
+
 # IDE & OS
 .vscode/
 .DS_Store
 Thumbs.db
+
